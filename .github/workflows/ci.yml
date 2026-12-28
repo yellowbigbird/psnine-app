@@ -19,6 +19,8 @@ jobs:
 
       - run: npm ci
 
+      - run: npm test
+
       - run: npx tsc --noEmit
 
       - run: npx expo export --platform web --output-dir /tmp/expo-export

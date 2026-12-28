@@ -1,0 +1,8 @@
+simulation: psnine-auth
+routing: path
+mocks:
+  - name: psnine-auth
+    routeKey: psnine
+    origin:
+      - www.psnine.com
+    path: postman/mocks/psnine-auth/config.yaml
