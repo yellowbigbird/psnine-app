@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSettings } from '../../hooks/useSettings';
+import { AccountButton } from '../../components/AccountBar';
 
 export default function TabLayout() {
   const { colors } = useSettings();
@@ -23,9 +24,10 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '主页',
+          title: '首页',
+          headerRight: () => <AccountButton />,
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
+            <Ionicons name="home" size={size} color={color} />
           ),
         }}
       />
@@ -44,6 +46,15 @@ export default function TabLayout() {
           title: '搜索',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="search" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: '我的',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person" size={size} color={color} />
           ),
         }}
       />

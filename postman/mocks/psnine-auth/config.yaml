@@ -1,0 +1,11 @@
+version: 1
+name: psnine-auth
+slug: psnine-auth
+protocol: http
+port: 4507
+origin: www.psnine.com
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

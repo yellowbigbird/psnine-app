@@ -1,0 +1,23 @@
+version: 1
+claims:
+  - id: website-login-protocol
+    status: supported
+    claim: The observed website posts username and pass as URL-encoded form fields; response 2 triggers successful login navigation.
+    reason: Inspected the public auth.js and observed a 200 response with body 2 during the user's earlier website login.
+    verification: On 2026-10-30, inspected auth.js login submission and the browser's checkUserInfo response. App login additionally validates the authenticated homepage identity.
+    source: https://www.psnine.com/View/auth/js/auth.js; lib/auth/protocol.cjs
+    updated_at: '2026-10-30'
+  - id: local-session-lifecycle
+    status: supported
+    claim: In the exercised simulated scenarios, Web sessions remain isolated, restore across requests, and are revoked on logout; native session cookies restore from the storage adapter and are removed on logout.
+    reason: The real server middleware and native client ran against the HTTP mock. The mock models Cookie-dependent identity from observed header markup.
+    verification: Ran node tests/auth.simulation.cjs against the local Postman simulation; checked error-password, migration, upstream error, login, restore, isolation, CSRF rejection and logout. Native SecureStore used an in-memory adapter, not device storage.
+    source: tests/auth.simulation.cjs; postman/mocks/psnine-auth/default.js; server/auth.cjs; lib/auth/nativeSession.ts
+    updated_at: '2026-10-30'
+  - id: live-mobile-cookie-support
+    status: unknown
+    claim: Target iOS and Android versions expose all required Set-Cookie headers to the native transport and restore them through device SecureStore.
+    reason: Native JavaScript behavior can be exercised with an adapter, but device networking and keychain behavior require a real device check.
+    verification: No real-device login or secure-storage test has been run.
+    source: lib/auth/nativeSession.ts
+    updated_at: '2026-10-30'
