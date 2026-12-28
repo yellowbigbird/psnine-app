@@ -79,6 +79,7 @@ export interface GameDetail {
 
 export interface TrophyTip {
   id: string;
+  commentId?: string;
   authorName: string;
   authorAvatar: string;
   content: string;

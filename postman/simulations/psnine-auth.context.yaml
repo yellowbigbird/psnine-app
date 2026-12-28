@@ -21,3 +21,24 @@ claims:
     verification: No real-device login or secure-storage test has been run.
     source: lib/auth/nativeSession.ts
     updated_at: '2026-10-30'
+  - id: website-comment-protocol
+    status: supported
+    claim: The inspected trophy and topic forms invoke setcomment and serialize their hidden fields and content to /set/comment/ajax; trophy nested replies use /set/comson/ajax with id and content.
+    reason: Read the signed-in trophy and topic DOM without submitting and inspected the public website JavaScript. Fields are read afresh before each write instead of hardcoded.
+    verification: Inspected setcomment, getcomson and setcomson in p9base081704.js and signed-in form controls. No live comment was posted.
+    source: https://www.psnine.com/View/afile/p9base081704.js; https://www.psnine.com/trophy/20544002; lib/discussion/protocol.cjs
+    updated_at: '2026-12-28'
+  - id: simulated-comment-lifecycle
+    status: supported
+    claim: In local simulation, the real Web middleware and native client publish main and nested comments with the saved session; Web rejects CSRF and missing sessions and does not retry a committed write after response loss.
+    reason: Extended the existing local ownerless stand-in using observed forms and public scripts, then exercised real callers over HTTP.
+    verification: Ran tests/auth.simulation.cjs and observed GET trophy, POST comment/comson, GET comson and denied responses in the simulation log. Also used the real browser UI on a separate simulated development server to log in, post a main comment and nested reply, and observe list updates.
+    source: tests/auth.simulation.cjs; postman/mocks/psnine-auth/default.js; components/ReplyComposer.tsx
+    updated_at: '2026-12-28'
+  - id: live-comment-acceptance
+    status: unknown
+    claim: The target account and Android device can successfully publish through the live website.
+    reason: Account restrictions and device transport behavior cannot be established by the locally authored stand-in.
+    verification: No live post or Android device post performed; user verification with an intended comment remains necessary.
+    source: lib/discussion/client.ts; lib/auth/nativeSession.ts
+    updated_at: '2026-12-28'

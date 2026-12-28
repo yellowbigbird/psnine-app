@@ -6,12 +6,16 @@ import {
   Image,
   StyleSheet,
   TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTrophyDetail } from '../../hooks/useTrophyDetail';
 import { useSettings } from '../../hooks/useSettings';
 import { Loading, ErrorView } from '../../components/Loading';
+import { ReplyComposer } from '../../components/ReplyComposer';
+import { TipReplies } from '../../components/TipReplies';
 import { Spacing, FontSize } from '../../constants/theme';
 
 const typeColors: Record<string, string> = {
@@ -45,17 +49,28 @@ export default function TrophyDetailScreen() {
     );
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         data={data.tips}
+        ListFooterComponent={<ReplyComposer path={`/trophy/${id}`} trophy onPosted={async () => { const result = await refetch(); if (result.error) throw result.error; }} />}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 20 }}
         ListHeaderComponent={
           <View>
             {/* Back button */}
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.backBtn}
-              onPress={() => router.back()}
+              onPress={() => {
+                if (router.canGoBack()) {
+                  router.back();
+                } else if (data.gameId) {
+                  router.replace({ pathname: '/game/[id]', params: { id: data.gameId } });
+                } else {
+                  router.replace('/');
+                }
+              }}
             >
               <Text style={{ color: colors.primary, fontSize: FontSize.md }}>
                 {'< 返回'}
@@ -157,6 +172,7 @@ export default function TrophyDetailScreen() {
             <Text style={[styles.tipContent, { color: colors.text }]}>
               {item.content}
             </Text>
+            {item.commentId && <TipReplies path={`/trophy/${id}`} id={item.commentId} />}
           </View>
         )}
         ListEmptyComponent={
@@ -165,7 +181,7 @@ export default function TrophyDetailScreen() {
           </Text>
         }
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

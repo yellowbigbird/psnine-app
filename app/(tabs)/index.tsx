@@ -17,10 +17,13 @@ export default function HomeScreen() {
 
   const open = async (url: string) => {
     const path = new URL(url).pathname;
+    const topic = path.match(/^\/topic\/(\d+)$/);
     const trophy = path.match(/^\/trophy\/(\d+)$/);
     const profile = path.match(/^\/psnid\/([^/]+)$/);
     if (trophy) {
       router.push({ pathname: '/trophy/[id]', params: { id: trophy[1] } });
+    } else if (topic) {
+      router.push({ pathname: '/topic/[id]', params: { id: topic[1] } });
     } else if (profile) {
       router.push({ pathname: '/profile/[username]', params: { username: decodeURIComponent(profile[1]) } });
     } else {

@@ -52,8 +52,9 @@ export default function GameDetailScreen() {
           <View>
             {/* Back button */}
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.backBtn}
-              onPress={() => router.back()}
+              onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
             >
               <Text style={{ color: colors.primary, fontSize: FontSize.md }}>
                 {'< 返回'}
