@@ -1,3 +1,4 @@
+import { commentId } from '../discussion/protocol.cjs';
 import type { CheerioAPI } from 'cheerio';
 import type { TrophyDetail, Trophy } from '../types';
 import { absoluteUrl } from '../scraper';
@@ -54,19 +55,18 @@ export function parseTrophyDetail(
     const authorAvatar = absoluteUrl(
       $el.find('a.l img').attr('src') || ''
     );
-    const content = $el.find('.content').first().text().trim();
+    const contentNode = $el.find('.content').first().clone();
+    contentNode.find('br').replaceWith('\n');
+    const content = contentNode.text().trim();
     const metaDivs = $el.find('.meta');
     const timestampEl = metaDivs.last();
-    const timestamp = timestampEl.find('span').text().trim();
-    const location =
-      timestampEl
-        .contents()
-        .filter((_, node) => node.type === 'text')
-        .text()
-        .trim() || undefined;
+    const timestamp = timestampEl.find('span').not('.r').text().trim();
+    const location = timestampEl.contents().filter((_, node) => node.type === 'text').text().trim() || undefined;
 
+    const parentId = commentId($el.find('a[onclick*="getcomson"]').first().attr('onclick'));
     tips.push({
-      id: `${trophyId}-tip-${i}`,
+      id: parentId || `${trophyId}-tip-${i}`,
+      commentId: parentId,
       authorName,
       authorAvatar,
       content,

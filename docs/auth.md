@@ -39,3 +39,13 @@ node tests/auth.simulation.cjs
 ```
 
 模拟器来自公开官网脚本和已观察页面结构，并非 PSNine 发布的官方 mock。仅使用 `test-player` / `TEST-ONLY-PASSWORD` 虚构凭证，严禁向官网提交这些测试凭证。集成测试验证实际 HTTP 序列；手机端 SecureStore 使用内存适配器。真实账号登录和设备 Cookie/安全存储仍需实际验证。
+
+## 评论和回复
+
+奖杯详情页底部可以发表心得，每条心得的“查看 / 回复评论”可展开楼中楼。首页 `/topic/:id` 主题在 App 内打开，并提供回复输入框；官网关闭回复的帖子会显示提示。未登录时可从输入区进入登录，成功后返回原讨论。
+
+Web 使用独立的 `POST /api/auth/reply`，要求同源 JSON 和服务器保存的登录会话；公开页面代理仍只允许 GET。原生使用已有 SecureStore 会话。两端共用 `lib/discussion/protocol.cjs`：提交前读取当前页面的真实隐藏字段，主评论调用 `/set/comment/ajax`，楼中楼调用 `/set/comson/ajax`，并校验父评论属于当前奖杯页。`/get/comson?id=...` 只读加载楼中楼。
+
+发布按钮会防止重复点击，错误时保留草稿；网络结果不明时不自动重发，提示先刷新评论。网站的手机号绑定、禁言等拒绝信息会显示给用户。
+
+验证：`npm test`、`npx tsc --noEmit`；启动现有 Postman simulation 后运行 `node tests/auth.simulation.cjs`，覆盖 Web/原生评论、楼中楼、CSRF、权限错误和服务器已写入但响应丢失。浏览器已在独立的本地模拟页面验证登录返回、发布后刷新和楼中楼更新。所有模拟评论只发到本地 stand-in；未向官网发布测试评论，Android 真机仍需验证。

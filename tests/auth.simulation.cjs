@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const { createAuth } = require('../server/auth.cjs');
 const simulation = process.env.PSNINE_SIMULATION_URL || 'http://127.0.0.1:4507/psnine';
-const routedFetch = (url, options) => fetch(simulation + new URL(url).pathname, options);
+const routedFetch = (url, options) => fetch(simulation + new URL(url).pathname + new URL(url).search, options);
 const auth = createAuth({ fetchImpl: routedFetch, timeoutMs: 2000 });
 const server = http.createServer((req, res) => auth.middleware(req, res, () => { res.statusCode = 404; res.end(); }));
 (async () => {
@@ -33,6 +33,23 @@ const server = http.createServer((req, res) => auth.middleware(req, res, () => {
     assert.equal((await (await request('session')).json()).user, null, 'another browser remains signed out');
     const crossOrigin = await fetch(`${base}/api/auth/logout`, { method:'POST',headers:{Origin:'https://evil.example','Content-Type':'application/json',Cookie:cookie},body:'{}' });
     assert.equal(crossOrigin.status,403);
+    const replyBody = { path: '/trophy/20544002', content: '模拟中文评论 & +' };
+    assert.equal((await request('reply', replyBody)).status, 401);
+    const csrfReply = await fetch(`${base}/api/auth/reply`, { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json', Cookie: cookie }, body: JSON.stringify(replyBody) });
+    assert.equal(csrfReply.status, 403);
+    assert.equal((await request('reply', { ...replyBody, path: '/set/comment/ajax' }, cookie)).status, 400);
+    assert.equal((await request('reply', replyBody, cookie)).status, 200);
+    assert.match(await (await routedFetch('https://www.psnine.com/trophy/20544002', { headers: { Cookie: 'psnine_test=valid' } })).text(), /模拟中文评论 & \+/);
+    assert.equal((await request('reply', { ...replyBody, content: '模拟楼中楼', parentId: '123' }, cookie)).status, 200);
+    assert.match(await (await routedFetch('https://www.psnine.com/get/comson?id=123')).text(), /模拟楼中楼/);
+    const rejected = await request('reply', { ...replyBody, content: 'DENY' }, cookie);
+    assert.equal(rejected.status, 400);
+    assert.match((await rejected.json()).message, /手机号/);
+    const lost = await request('reply', { ...replyBody, content: 'LOST' }, cookie);
+    assert.equal(lost.status, 502);
+    assert.match((await lost.json()).message, /先刷新/);
+    const afterLoss = await (await routedFetch('https://www.psnine.com/trophy/20544002')).text();
+    assert.equal((afterLoss.match(/>LOST</g) || []).length, 1, 'ambiguous commit never automatically retried');
     assert.equal((await request('logout', {}, cookie)).status, 200);
     assert.equal((await (await request('session', null, cookie)).json()).user, null);
     const fs = require('node:fs');
@@ -65,9 +82,17 @@ const server = http.createServer((req, res) => auth.middleware(req, res, () => {
     assert.ok(![...stored.values()][0].includes('TEST-ONLY-PASSWORD'));
     const restartedClient = client(native());
     assert.equal((await restartedClient.getSession()).username, 'test-player', 'reload restores saved cookies');
+    const replies = compile('lib/discussion/client.ts', {
+      'react-native': { Platform: { OS: 'android' } },
+      '../auth/nativeSession': native(),
+      './protocol.cjs': require('../lib/discussion/protocol.cjs'),
+    });
+    await replies.postReply({ path: '/trophy/20544002', content: 'native模拟评论' });
+    await replies.postReply({ path: '/trophy/20544002', content: 'native模拟回复', parentId: '123' });
+    assert.match(await (await routedFetch('https://www.psnine.com/get/comson?id=123')).text(), /native模拟回复/);
     await restartedClient.signOut();
     assert.equal(stored.size, 0);
     assert.equal(await restartedClient.getSession(), null);
-    console.log('PASS: real HTTP Web/native login, rejection, migration, outage, restore, isolation, CSRF rejection and logout against Postman simulation (SecureStore adapter simulated)');
+    console.log('PASS: real HTTP Web/native comments, nested replies, CSRF, denied reply, lost response without retries; login, rejection, migration, outage, restore, isolation, CSRF rejection and logout against Postman simulation (SecureStore adapter simulated)');
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

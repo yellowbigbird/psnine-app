@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Linking } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettings } from '../hooks/useSettings';
 import { useAuth } from '../hooks/useAuth';
@@ -10,6 +10,7 @@ export default function LoginScreen() {
   const { colors, psnId } = useSettings();
   const { login, busy, user } = useAuth();
   const router = useRouter();
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const insets = useSafeAreaInsets();
   const [username, setUsername] = useState(psnId);
   const [password, setPassword] = useState('');
@@ -23,7 +24,9 @@ export default function LoginScreen() {
     try {
       await login(username.trim(), password);
       setPassword('');
-      router.replace('/profile');
+      const destination = typeof returnTo === 'string' && returnTo.match(/^\/(trophy|topic)\/(\d+)$/);
+      if (destination) router.dismissTo({ pathname: destination[1] === 'trophy' ? '/trophy/[id]' : '/topic/[id]', params: { id: destination[2] } });
+      else router.replace('/profile');
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录失败，请重试');
       setMigration(err instanceof AuthError && err.code === 'MIGRATION_REQUIRED');

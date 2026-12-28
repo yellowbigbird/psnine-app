@@ -1,6 +1,7 @@
 const { randomBytes } = require('node:crypto');
 const { cookieHeader, mergeCookies } = require('../lib/auth/cookies.cjs');
 const { checkedIdentity, loginResult } = require('../lib/auth/protocol.cjs');
+const { submitReply, ReplyError } = require('../lib/discussion/protocol.cjs');
 const ROOT = 'https://www.psnine.com';
 const TTL = 7 * 24 * 60 * 60 * 1000;
 const SESSION = 'psnine_app_session';
@@ -31,7 +32,7 @@ function createAuth({ fetchImpl = fetch, timeoutMs = 15000 } = {}) {
   const expire = res => res.setHeader('Set-Cookie', `${SESSION}=; Path=/api; HttpOnly; SameSite=Strict; Max-Age=0`);
   async function middleware(req, res, next) {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (!['/api/auth/login', '/api/auth/session', '/api/auth/logout'].includes(path)) return next();
+    if (!['/api/auth/login', '/api/auth/session', '/api/auth/logout', '/api/auth/reply'].includes(path)) return next();
     const send = (status, data) => { res.statusCode = status; res.end(JSON.stringify(data)); };
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -64,10 +65,15 @@ function createAuth({ fetchImpl = fetch, timeoutMs = 15000 } = {}) {
       let raw = '';
       for await (const chunk of req) {
         raw += chunk;
-        if (Buffer.byteLength(raw) > 8192) return send(413, { message: '请求内容过长' });
+        if (Buffer.byteLength(raw) > (path.endsWith('/reply') ? 65536 : 8192)) return send(413, { message: '请求内容过长' });
       }
       let body;
       try { body = JSON.parse(raw); } catch { return send(400, { message: '请求格式错误' }); }
+      if (path.endsWith('/reply')) {
+        if (!current) return send(401, { message: '请先登录再回复' });
+        await submitReply(body, (target, options) => upstream(target, current.jar, options, deadline));
+        return send(200, { ok: true });
+      }
       if (typeof body?.username !== 'string' || typeof body?.password !== 'string' || !body.username.trim() || !body.password || body.username.length > 128 || body.password.length > 1024) return send(400, { message: '请输入有效的用户名和密码' });
       const jar = [];
       const init = await upstream('/auth/user/login', jar, {}, deadline);
@@ -90,7 +96,9 @@ function createAuth({ fetchImpl = fetch, timeoutMs = 15000 } = {}) {
       const secure = req.socket?.encrypted ? '; Secure' : '';
       res.setHeader('Set-Cookie', `${SESSION}=${token}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${TTL / 1000}${secure}`);
       return send(200, { user });
-    } catch {
+    } catch (error) {
+      if (error instanceof ReplyError) return send(error.status, { message: error.message });
+      if (path.endsWith('/reply')) return send(502, { message: '未能确认发布结果，请先刷新评论再决定是否重试' });
       return send(502, { message: '暂时无法连接 PSNine，请稍后重试' });
     }
   }

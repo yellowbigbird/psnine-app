@@ -7,7 +7,8 @@ function resolvePage(path) {
   if (!path || !path.startsWith('/') || path.startsWith('//') || /[\\\r\n]/.test(path)) return null;
   const url = new URL(path, UPSTREAM);
   if (url.origin !== UPSTREAM || url.hash) return null;
-  if (!/^(?:\/|\/psnid\/[^/]+(?:\/(?:psngame|comment))?|\/psngame\/\d+|\/trophy\/\d+)$/.test(url.pathname)) return null;
+  if (!/^(?:\/|\/psnid\/[^/]+(?:\/(?:psngame|comment))?|\/psngame\/\d+|\/(?:trophy|topic)\/\d+|\/get\/comson)$/.test(url.pathname)) return null;
+  if (url.pathname === '/get/comson' && !/^\d+$/.test(url.searchParams.get('id') || '')) return null;
   return url;
 }
 
